@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "beamedto": {
+      "type": "http",
+      "url": "https://beamedto.com/mcp"
+    }
+  }
+}

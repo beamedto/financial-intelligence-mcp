@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 132" width="640" height="132" role="img" aria-label="beamedto financial intelligence MCP and REST API">
+  <rect width="640" height="132" fill="#242220" />
+  <rect x="0" y="130" width="640" height="2" fill="#45403A" />
+  <text
+    x="36"
+    y="72"
+    fill="#F6F2EC"
+    font-family="Fraunces, Georgia, 'Times New Roman', serif"
+    font-size="48"
+    font-weight="600"
+    letter-spacing="-0.8"
+  >beamedto</text>
+  <circle cx="249" cy="66" r="6" fill="#EE8568" />
+  <text
+    x="38"
+    y="104"
+    fill="#D5CBBE"
+    font-family="'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
+    font-size="14"
+    font-weight="400"
+    letter-spacing="0.2"
+  >What changed, when it became public, and where to verify it.</text>
+</svg>

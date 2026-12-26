@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "beamedto": {
+      "url": "https://beamedto.com/mcp",
+      "transport": "streamable-http"
+    }
+  }
+}

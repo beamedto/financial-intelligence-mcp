@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.beamedto/financial-intelligence",
+  "title": "Beamedto Financial Intelligence",
+  "description": "Source-backed financial research MCP: SEC filings, company financials, news, CPI-U, and timelines.",
+  "version": "0.1.0",
+  "websiteUrl": "https://beamedto.com/developers/financial-mcp",
+  "icons": [
+    {
+      "src": "https://beamedto.com/icon",
+      "mimeType": "image/png",
+      "sizes": ["64x64"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/beamedto/financial-intelligence-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://beamedto.com/mcp"
+    }
+  ]
+}

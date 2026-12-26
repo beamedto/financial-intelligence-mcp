@@ -1,0 +1,22 @@
+{
+  "name": "beamedto-rest-api-examples",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript and JavaScript examples for Beamedto's Financial Research REST API (/api/v1/*).",
+  "type": "module",
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "examples": "tsx src/examples.ts",
+    "briefing": "tsx src/briefing.ts",
+    "examples:native": "node src/examples.ts",
+    "briefing:native": "node src/briefing.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0"
+  }
+}
