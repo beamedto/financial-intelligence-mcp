@@ -35,7 +35,7 @@ typescript
 
 ## Social preview
 
-Upload a clean 1280x640 image rendered from `assets/beamedto-wordmark.svg` on the `#242220` ink ground with `#F6F2EC` text and the `#EE8568` vermilion point (no gradients or drop shadows).
+Upload a clean 1280x640 social preview image matching `assets/beamedto-banner.png` on the `#242220` ink ground with `#F6F2EC` text and the `#EE8568` vermilion point (no gradients or drop shadows).
 
 ## Publication checklist
 

@@ -1,10 +1,10 @@
 <p align="left">
   <a href="https://beamedto.com">
-    <img src="./assets/beamedto-wordmark.svg" alt="beamedto — What changed, when it became public, and where to verify it." width="640" />
+    <img src="./assets/beamedto-banner.png" alt="beamedto: What changed, when it became public, and where to verify it." width="640" />
   </a>
 </p>
 
-# Beamedto Financial Intelligence — Remote MCP & REST API
+# Beamedto Financial Intelligence: Remote MCP and REST API
 
 Official developer examples, client configurations, and integration guides for [Beamedto](https://beamedto.com), a source-backed financial research platform with a hosted **financial data MCP** server (`https://beamedto.com/mcp`) and versioned **financial news API** and **SEC filings API** (`https://beamedto.com/api/v1/*`).
 
@@ -219,7 +219,7 @@ Beamedto is designed for research preparation and monitoring. Read these boundar
 ├── server.json                   # Official MCP Registry manifest (remote streamable-http)
 ├── assets/
 │   ├── beamedto-icon.png
-│   └── beamedto-wordmark.svg
+│   └── beamedto-banner.png
 ├── docs/
 │   ├── github-metadata.md        # Repository description, topics, and publication checklist
 │   └── mcp-registry.md           # Guide to registering https://beamedto.com/mcp
