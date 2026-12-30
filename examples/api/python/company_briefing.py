@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Runnable company research briefing built on Beamedto's REST API.
 
-Retrieves a company's SEC XBRL financial context, recent own disclosures,
-related news developments, connected stories, and primary source links.
+Retrieves a company's SEC XBRL financial context, confirmed upcoming results
+date (when announced), recent own disclosures, related news developments,
+connected stories, and primary source links.
 
 Usage:
     python3 examples/api/python/company_briefing.py NVDA
@@ -107,6 +108,7 @@ def build_briefing(client: BeamedtoRestClient, identifier: str, *, as_of: str | 
             "companiesHouseNumber": company.get("companiesHouseNumber"),
             "url": f"{client.base_url}/stocks/{company.get('slug')}",
         },
+        "nextResults": dossier.get("nextResults"),
         "asOf": meta.get("asOf"),
         "freshness": meta.get("freshness"),
         "financialContext": financials,
@@ -129,6 +131,13 @@ def render_text(briefing: dict[str, Any]) -> str:
         f"BEAMEDTO RESEARCH BRIEFING: {company['displayName']} ({company.get('ticker') or 'N/A'})",
         f"Sector: {company.get('segment') or 'N/A'} | Country: {company.get('country')} | URL: {company['url']}",
     ]
+    next_results = briefing.get("nextResults") or {}
+    if next_results.get("status") == "scheduled" and next_results.get("date"):
+        source_url = (next_results.get("source") or {}).get("url")
+        suffix = f" ({source_url})" if source_url else ""
+        lines.append(
+            f"Confirmed next results ({next_results.get('period') or 'upcoming'}): {next_results['date']}{suffix}"
+        )
     if briefing.get("asOf"):
         lines.append(f"Historical cut-off (as_of): {briefing['asOf']}")
     checked = (briefing.get("freshness") or {}).get("lastSuccessfulCheck")

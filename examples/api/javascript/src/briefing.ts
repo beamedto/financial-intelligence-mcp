@@ -60,7 +60,7 @@ async function main(): Promise<void> {
   const client = new BeamedtoRestClient();
 
   const dossierResp = await client.getCompany(identifier, { asOf });
-  const { company, series, stories } = dossierResp.data;
+  const { company, nextResults, series, stories } = dossierResp.data;
 
   const feedResp = await client.listEvents({
     entity_id: company.slug,
@@ -80,6 +80,7 @@ async function main(): Promise<void> {
       secCik: company.secCik ?? null,
       url: `${client.baseUrl}/stocks/${company.slug}`,
     },
+    nextResults: nextResults ?? null,
     asOf: dossierResp.meta.asOf ?? null,
     freshness: dossierResp.meta.freshness ?? null,
     financialContext: series.map((s) => ({
@@ -119,6 +120,13 @@ async function main(): Promise<void> {
   console.log(
     `Sector: ${briefing.company.segment ?? "N/A"} | Country: ${briefing.company.country ?? "N/A"} | URL: ${briefing.company.url}`,
   );
+  if (briefing.nextResults?.status === "scheduled" && briefing.nextResults.date) {
+    const sourceUrl = briefing.nextResults.source?.url;
+    const suffix = sourceUrl ? ` (${sourceUrl})` : "";
+    console.log(
+      `Confirmed next results (${briefing.nextResults.period ?? "upcoming"}): ${briefing.nextResults.date}${suffix}`,
+    );
+  }
   if (briefing.asOf) console.log(`Historical cut-off (as_of): ${briefing.asOf}`);
   if (briefing.freshness?.lastSuccessfulCheck) {
     console.log(`Dataset last checked: ${briefing.freshness.lastSuccessfulCheck}`);

@@ -2,7 +2,7 @@
   "servers": {
     "beamedto": {
       "type": "http",
-      "url": "https://beamedto.com/mcp"
+      "url": "https://beamedto.com/mcp/account"
     }
   }
 }

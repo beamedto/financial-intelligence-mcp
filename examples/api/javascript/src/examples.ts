@@ -13,6 +13,11 @@ async function main(): Promise<void> {
   // 2. Company dossier and SEC XBRL revenue observations
   const dossier = await client.getCompany("NVDA");
   console.log(`\n2) Company financial data: ${dossier.data.company.displayName} (CIK ${dossier.data.company.secCik})`);
+  if (dossier.data.nextResults?.status === "scheduled" && dossier.data.nextResults.date) {
+    console.log(
+      `   Confirmed next results (${dossier.data.nextResults.period ?? "upcoming"}): ${dossier.data.nextResults.date}`,
+    );
+  }
   for (const series of dossier.data.series.slice(0, 4)) {
     const latest = series.latestObservation;
     console.log(
@@ -59,9 +64,13 @@ async function main(): Promise<void> {
     `   Story 'us-chip-export-restrictions' as_of=2025-04-16: ${timeline.data.events.length} event(s), status=${timeline.data.position?.statusLabel ?? "N/A"}`,
   );
 
-  if (client.lastRateLimit) {
+  if (client.lastQuota) {
     console.log(
-      `\nRate limit remaining: ${client.lastRateLimit.remaining}/${client.lastRateLimit.limit} requests in current 60s window.`,
+      `\nAccount quota remaining: ${client.lastQuota.remaining}/${client.lastQuota.limit} calls (resets ${client.lastQuota.reset}).`,
+    );
+  } else if (client.lastRateLimit) {
+    console.log(
+      `\nDemo burst limit remaining: ${client.lastRateLimit.remaining}/${client.lastRateLimit.limit} requests in current 60s window.`,
     );
   }
 }

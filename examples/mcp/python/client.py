@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Minimal Python client for Beamedto's hosted Streamable HTTP MCP server.
 
-Uses only the Python 3.10+ standard library so you can run it immediately:
+Uses only the Python 3.10+ standard library so you can run it immediately against
+the anonymous demo endpoint (20 successful tool calls per UTC day):
     python3 examples/mcp/python/client.py
+
+For interactive AI clients (Claude, Cursor, VS Code), connect to
+https://beamedto.com/mcp/account via standard MCP OAuth (1,000 calls/month free).
+For headless scripts, prefer the REST API examples with BEAMEDTO_API_KEY.
 """
 
 from __future__ import annotations
@@ -42,19 +47,22 @@ class McpError(RuntimeError):
 
 
 class BeamedtoMcpClient:
-    """Stateless Streamable HTTP JSON-RPC 2.0 client for https://beamedto.com/mcp."""
+    """Stateless Streamable HTTP JSON-RPC 2.0 client for Beamedto MCP."""
 
     def __init__(
         self,
         url: str = DEFAULT_MCP_URL,
+        oauth_token: str | None = None,
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = 2,
     ) -> None:
         self.url = url.rstrip("/")
+        self.oauth_token = oauth_token or None
         self.timeout = timeout
         self.max_retries = max_retries
         self._next_id = 1
         self.last_rate_limit: dict[str, str] = {}
+        self.last_quota: dict[str, str] = {}
 
     def _post(self, payload: dict[str, Any]) -> dict[str, Any] | None:
         body = json.dumps(payload).encode("utf-8")
@@ -64,21 +72,24 @@ class BeamedtoMcpClient:
             "Mcp-Protocol-Version": PROTOCOL_VERSION,
             "User-Agent": "beamedto-financial-intelligence-mcp-python/0.1.0",
         }
+        if self.oauth_token:
+            headers["Authorization"] = f"Bearer {self.oauth_token}"
 
         for attempt in range(self.max_retries + 1):
             req = urllib.request.Request(self.url, data=body, headers=headers, method="POST")
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as response:
-                    self._capture_rate_limit(response.headers)
+                    self._capture_limits(response.headers)
                     if response.status == 202:
                         return None
                     raw = response.read().decode("utf-8")
                     return json.loads(raw) if raw else None
             except urllib.error.HTTPError as exc:
-                self._capture_rate_limit(exc.headers)
-                if exc.code == 429 and attempt < self.max_retries:
-                    retry_after = float(exc.headers.get("Retry-After", "5"))
-                    time.sleep(min(retry_after, 30.0))
+                self._capture_limits(exc.headers)
+                retry_after = self._parse_retry_after(exc.headers)
+                # Only retry short per-minute burst limits, not daily/monthly quotas.
+                if exc.code == 429 and attempt < self.max_retries and retry_after is not None and retry_after <= 30:
+                    time.sleep(float(retry_after))
                     continue
                 detail = exc.read().decode("utf-8", errors="replace")
                 raise McpError(f"HTTP {exc.code} from {self.url}: {detail}") from exc
@@ -87,14 +98,32 @@ class BeamedtoMcpClient:
 
         raise McpError("Exceeded maximum retries after HTTP 429 rate limiting.")
 
-    def _capture_rate_limit(self, headers: Any) -> None:
+    @staticmethod
+    def _parse_retry_after(headers: Any) -> int | None:
+        if not headers:
+            return None
+        raw = headers.get("Retry-After")
+        if raw and raw.isdigit():
+            return int(raw)
+        return None
+
+    def _capture_limits(self, headers: Any) -> None:
         if not headers:
             return
-        self.last_rate_limit = {
+        rate_limit = {
             key: headers.get(key)
             for key in ("X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset")
             if headers.get(key) is not None
         }
+        if rate_limit:
+            self.last_rate_limit = rate_limit
+        quota = {
+            key: headers.get(key)
+            for key in ("X-Quota-Limit", "X-Quota-Remaining", "X-Quota-Reset")
+            if headers.get(key) is not None
+        }
+        if quota:
+            self.last_quota = quota
 
     def request(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         req_id = self._next_id
@@ -169,15 +198,16 @@ def main() -> int:
     args = parser.parse_args()
 
     mcp_url = os.environ.get("BEAMEDTO_MCP_URL", DEFAULT_MCP_URL)
+    oauth_token = os.environ.get("BEAMEDTO_OAUTH_TOKEN") or None
     timeout = float(os.environ.get("BEAMEDTO_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT)))
-    client = BeamedtoMcpClient(url=mcp_url, timeout=timeout)
+    client = BeamedtoMcpClient(url=mcp_url, oauth_token=oauth_token, timeout=timeout)
 
-    # 1. MCP handshake
+    # 1. MCP handshake (unmetered)
     init = client.initialize()
     server_info = init.get("serverInfo", {})
     print(f"Connected to {server_info.get('name')} v{server_info.get('version')} ({init.get('protocolVersion')})")
 
-    # 2. Discover tools
+    # 2. Discover tools (unmetered)
     tools = client.list_tools()
     print(f"Available tools ({len(tools)}): {', '.join(t['name'] for t in tools)}")
 
@@ -187,13 +217,16 @@ def main() -> int:
     for item in search.get("results", [])[:3]:
         print(f"   - {item.get('ticker') or item.get('slug')}: {item.get('displayName')} ({item.get('segment')})")
 
-    # 4. Company dossier and latest SEC XBRL revenue
+    # 4. Company dossier, confirmed next results date, and latest SEC XBRL revenue
     dossier = client.call_tool("get_company", {"identifier": args.company})
     company = dossier["company"]
     revenue = next((s for s in dossier.get("series", []) if "revenue" in (s.get("metric") or "")), None)
     print(f"\n2) get_company(identifier={args.company!r})")
     print(f"   {company.get('displayName')} ({company.get('ticker')}, CIK {company.get('secCik')})")
     print(f"   Own disclosures: {len(dossier.get('events', []))} | Related news: {len(dossier.get('relatedDevelopments', []))}")
+    next_results = dossier.get("nextResults") or {}
+    if next_results.get("status") == "scheduled" and next_results.get("date"):
+        print(f"   Confirmed next results ({next_results.get('period') or 'upcoming'}): {next_results['date']}")
     if revenue and revenue.get("latestObservation"):
         obs = revenue["latestObservation"]
         print(
@@ -219,10 +252,15 @@ def main() -> int:
         if source.get("permanentUrl"):
             print(f"     Source: {source['permanentUrl']}")
 
-    if client.last_rate_limit:
+    if client.last_quota:
+        rem = client.last_quota.get("X-Quota-Remaining")
+        lim = client.last_quota.get("X-Quota-Limit")
+        reset = client.last_quota.get("X-Quota-Reset")
+        print(f"\nAccount quota remaining: {rem}/{lim} calls (resets {reset}).")
+    elif client.last_rate_limit:
         rem = client.last_rate_limit.get("X-RateLimit-Remaining")
         lim = client.last_rate_limit.get("X-RateLimit-Limit")
-        print(f"\nRate limit remaining: {rem}/{lim} requests in current 60s window.")
+        print(f"\nDemo burst limit remaining: {rem}/{lim} requests in current 60s window.")
 
     return 0
 

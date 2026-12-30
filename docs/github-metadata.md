@@ -74,4 +74,4 @@ gh repo edit beamedto/financial-intelligence-mcp \
 ## Security check before pushing
 
 - Confirm `git status` shows no `.env` files, keys, or private backend files.
-- Confirm only public endpoints (`https://beamedto.com/mcp`, `https://beamedto.com/api/v1/*`) are referenced — never `/api/internal/*`, database URLs, S3 buckets, or Clerk/Stripe webhook routes.
+- Confirm only public endpoints (`https://beamedto.com/mcp`, `https://beamedto.com/mcp/account`, `https://beamedto.com/api/v1/*`) are referenced — never `/api/internal/*`, database URLs, S3 buckets, or Clerk/Stripe webhook routes.

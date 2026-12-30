@@ -1,6 +1,6 @@
 # Official MCP Registry Publishing Guide
 
-This repository includes a validated [`server.json`](../server.json) manifest for registering Beamedto's existing hosted Streamable HTTP MCP server (`https://beamedto.com/mcp`) in the [Official MCP Registry](https://registry.modelcontextprotocol.io/).
+This repository includes a validated [`server.json`](../server.json) manifest for registering Beamedto's hosted Streamable HTTP MCP server (`https://beamedto.com/mcp/account` with OAuth, and `https://beamedto.com/mcp` for anonymous demo access) in the [Official MCP Registry](https://registry.modelcontextprotocol.io/).
 
 No local stdio wrapper or separate npm/PyPI package is created or required; the official MCP Registry supports remote-only servers via the `remotes` array (`type: "streamable-http"`).
 
@@ -8,13 +8,15 @@ No local stdio wrapper or separate npm/PyPI package is created or required; the 
 
 - **Schema:** `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`
 - **Namespace / Name:** `com.beamedto/financial-intelligence`
-- **Remote endpoint:** `https://beamedto.com/mcp` (`streamable-http`)
-- **Version:** `0.1.0` (matches `serverInfo.version` returned by `initialize` on `https://beamedto.com/mcp`)
+- **Remote endpoints (`streamable-http`):**
+  - `https://beamedto.com/mcp/account` — OAuth account endpoint (free account with 1,000 shared calls/month; advertises OAuth Protected Resource Metadata via `WWW-Authenticate`)
+  - `https://beamedto.com/mcp` — Public anonymous demo endpoint (no sign-in, 20 successful calls/UTC day)
+- **Version:** `0.1.0` (matches `serverInfo.version` returned by `initialize`)
 - **Icon:** `https://beamedto.com/icon` (`image/png`, `64x64`)
 
 ## Option A: Publish under `com.beamedto/*` (recommended)
 
-Using the `com.beamedto` namespace proves cryptographic ownership of `beamedto.com`, matching the hosted `https://beamedto.com/mcp` endpoint.
+Using the `com.beamedto` namespace proves cryptographic ownership of `beamedto.com`, matching the hosted `https://beamedto.com/mcp/account` and `https://beamedto.com/mcp` endpoints.
 
 1. Install the official publisher CLI (`mcp-publisher`):
 

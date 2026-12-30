@@ -11,6 +11,12 @@ export interface RateLimitInfo {
   reset: number | null;
 }
 
+export interface QuotaInfo {
+  limit: number | null;
+  remaining: number | null;
+  reset: string | null;
+}
+
 export interface ApiMeta {
   apiVersion?: string;
   surface?: string;
@@ -72,6 +78,15 @@ export interface SeriesSummary {
   } | null;
 }
 
+export interface NextResultsInfo {
+  status: "scheduled" | "not_found" | "unknown";
+  date: string | null;
+  period?: string | null;
+  gives?: "results" | "call" | null;
+  source?: { kind?: string; url?: string } | null;
+  checkedAt?: string | null;
+}
+
 export interface CompanyDossierData {
   company: {
     id: string;
@@ -84,6 +99,7 @@ export interface CompanyDossierData {
     secCik?: string | null;
     companiesHouseNumber?: string | null;
   };
+  nextResults?: NextResultsInfo | null;
   whatChanged?: unknown[];
   events: EventRecord[];
   relatedDevelopments: EventRecord[];
@@ -143,13 +159,17 @@ function sleep(ms: number): Promise<void> {
 
 export class BeamedtoRestClient {
   baseUrl: string;
+  apiKey: string | null;
   timeoutMs: number;
   maxRetries: number;
   lastRateLimit: RateLimitInfo | null = null;
+  lastQuota: QuotaInfo | null = null;
 
-  constructor(options: { baseUrl?: string; timeoutMs?: number; maxRetries?: number } = {}) {
+  constructor(options: { baseUrl?: string; apiKey?: string; timeoutMs?: number; maxRetries?: number } = {}) {
     loadDotenvIfPresent();
     this.baseUrl = (options.baseUrl ?? process.env.BEAMEDTO_BASE_URL ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    const rawKey = options.apiKey ?? process.env.BEAMEDTO_API_KEY ?? "";
+    this.apiKey = rawKey.trim() || null;
     const envTimeoutSec = Number(process.env.BEAMEDTO_TIMEOUT_SECONDS);
     this.timeoutMs =
       options.timeoutMs ?? (Number.isFinite(envTimeoutSec) && envTimeoutSec > 0 ? envTimeoutSec * 1000 : DEFAULT_TIMEOUT_MS);
@@ -168,6 +188,14 @@ export class BeamedtoRestClient {
       }
     }
 
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "User-Agent": "beamedto-financial-intelligence-api-js/0.1.0",
+    };
+    if (this.apiKey) {
+      headers.Authorization = `Bearer ${this.apiKey}`;
+    }
+
     for (let attempt = 0; attempt <= this.maxRetries; attempt += 1) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), this.timeoutMs);
@@ -175,10 +203,7 @@ export class BeamedtoRestClient {
       try {
         response = await fetch(url, {
           method: "GET",
-          headers: {
-            Accept: "application/json",
-            "User-Agent": "beamedto-financial-intelligence-api-js/0.1.0",
-          },
+          headers,
           signal: controller.signal,
         });
       } catch (err) {
@@ -188,7 +213,7 @@ export class BeamedtoRestClient {
       }
       clearTimeout(timer);
 
-      this.captureRateLimit(response.headers);
+      this.captureLimits(response.headers);
 
       if (response.ok) {
         return (await response.json()) as ApiEnvelope<T>;
@@ -208,8 +233,14 @@ export class BeamedtoRestClient {
       const retryAfterRaw = response.headers.get("retry-after");
       const retryAfter = retryAfterRaw && /^\d+$/.test(retryAfterRaw) ? Number(retryAfterRaw) : null;
 
-      if (response.status === 429 && attempt < this.maxRetries) {
-        await sleep(Math.min((retryAfter ?? 5) * 1000, 30_000));
+      // Retry short per-minute burst limits, but fail immediately on daily/monthly quotas.
+      const shouldRetry =
+        response.status === 429 &&
+        attempt < this.maxRetries &&
+        errorCode !== "QUOTA_EXCEEDED" &&
+        (retryAfter === null || retryAfter <= 30);
+      if (shouldRetry) {
+        await sleep((retryAfter ?? 5) * 1000);
         continue;
       }
 
@@ -226,16 +257,28 @@ export class BeamedtoRestClient {
     });
   }
 
-  private captureRateLimit(headers: Headers): void {
+  private captureLimits(headers: Headers): void {
     const parseIntOrNull = (name: string): number | null => {
       const val = headers.get(name);
       return val && /^\d+$/.test(val) ? Number(val) : null;
     };
-    this.lastRateLimit = {
+    const rateLimit: RateLimitInfo = {
       limit: parseIntOrNull("x-ratelimit-limit"),
       remaining: parseIntOrNull("x-ratelimit-remaining"),
       reset: parseIntOrNull("x-ratelimit-reset"),
     };
+    if (rateLimit.limit !== null || rateLimit.remaining !== null || rateLimit.reset !== null) {
+      this.lastRateLimit = rateLimit;
+    }
+
+    const quota: QuotaInfo = {
+      limit: parseIntOrNull("x-quota-limit"),
+      remaining: parseIntOrNull("x-quota-remaining"),
+      reset: headers.get("x-quota-reset"),
+    };
+    if (quota.limit !== null || quota.remaining !== null || quota.reset !== null) {
+      this.lastQuota = quota;
+    }
   }
 
   search(query: string, limit = 10) {

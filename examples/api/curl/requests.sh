@@ -1,25 +1,32 @@
 #!/usr/bin/env bash
 # Equivalent cURL requests for Beamedto's read-only REST API (/api/v1/*).
-# Free public beta: no API key required (30 requests/minute per client).
+# Set BEAMEDTO_API_KEY from https://beamedto.com/account for your monthly account
+# allowance (1,000 shared calls/UTC month, 60 req/min burst), or omit it to use
+# the anonymous demo (20 calls/UTC day, 30 req/min burst).
 
 set -euo pipefail
 
 BASE_URL="${BEAMEDTO_BASE_URL:-https://beamedto.com}"
 BASE_URL="${BASE_URL%/}"
 
+CURL_HEADERS=(-H "Accept: application/json")
+if [[ -n "${BEAMEDTO_API_KEY:-}" ]]; then
+  CURL_HEADERS+=(-H "Authorization: Bearer ${BEAMEDTO_API_KEY}")
+fi
+
 fetch_preview() {
   local title="$1"
   local url="$2"
   echo "=== ${title} ==="
   local body
-  body="$(curl -fsS -H "Accept: application/json" "${url}")"
+  body="$(curl -fsS "${CURL_HEADERS[@]}" "${url}")"
   printf '%s\n\n' "${body:0:400}"
 }
 
 fetch_preview "1. Search companies, economic series, and developments" \
   "${BASE_URL}/api/v1/search?q=NVDA&limit=3"
 
-fetch_preview "2. Company dossier and financial series metadata" \
+fetch_preview "2. Company dossier, confirmed next results date, and financial series metadata" \
   "${BASE_URL}/api/v1/companies/NVDA"
 
 fetch_preview "3. SEC XBRL quarterly revenue observations" \

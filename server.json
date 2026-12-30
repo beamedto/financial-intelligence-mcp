@@ -19,6 +19,10 @@
   "remotes": [
     {
       "type": "streamable-http",
+      "url": "https://beamedto.com/mcp/account"
+    },
+    {
+      "type": "streamable-http",
       "url": "https://beamedto.com/mcp"
     }
   ]

@@ -1,10 +1,10 @@
 # Example Prompts for Beamedto MCP
 
-Once Beamedto (`https://beamedto.com/mcp`) is connected to Claude Desktop, Claude Code, Cursor, or another MCP client, try these prompts. Each prompt maps directly to live read-only tools and returns primary source links.
+Once Beamedto (`https://beamedto.com/mcp/account` via OAuth, or public demo `https://beamedto.com/mcp`) is connected to Claude Desktop, Claude Code, Cursor, or another MCP client, try these prompts. Each prompt maps directly to live read-only tools and returns primary source links.
 
-## 1. Company research and financial context
+## 1. Company research, upcoming earnings date, and financial context
 
-> Use Beamedto to pull NVIDIA's company profile, latest quarterly SEC XBRL revenue and cash figures, recent filings, and any related news developments. Cite the SEC EDGAR accession numbers or primary source URLs for every number.
+> Use Beamedto to pull NVIDIA's company profile, confirmed next results date (`nextResults`), latest quarterly SEC XBRL revenue and cash figures, recent filings, and any related news developments. Cite the SEC EDGAR accession numbers or primary source URLs for every number.
 
 *Tools typically called:* `get_company(identifier="NVDA")`, `get_series(series_id="ser_nvda_revenue_q")`
 

@@ -30,6 +30,9 @@ def main() -> int:
     company_data = company_resp["data"]
     company = company_data["company"]
     print(f"\n2) Company financial data: {company['displayName']} (CIK {company.get('secCik')})")
+    next_results = company_data.get("nextResults") or {}
+    if next_results.get("status") == "scheduled" and next_results.get("date"):
+        print(f"   Confirmed next results ({next_results.get('period') or 'upcoming'}): {next_results['date']}")
     for series in company_data.get("series", [])[:4]:
         latest = series.get("latestObservation") or {}
         print(
@@ -74,10 +77,15 @@ def main() -> int:
         f"{len(story_data.get('events', []))} event(s), status={(story_data.get('position') or {}).get('statusLabel')}"
     )
 
-    if client.last_rate_limit:
+    if client.last_quota:
+        rem = client.last_quota.get("X-Quota-Remaining")
+        lim = client.last_quota.get("X-Quota-Limit")
+        reset = client.last_quota.get("X-Quota-Reset")
+        print(f"\nAccount quota remaining: {rem}/{lim} calls (resets {reset}).")
+    elif client.last_rate_limit:
         rem = client.last_rate_limit.get("X-RateLimit-Remaining")
         lim = client.last_rate_limit.get("X-RateLimit-Limit")
-        print(f"\nRate limit remaining: {rem}/{lim} requests in current 60s window.")
+        print(f"\nDemo burst limit remaining: {rem}/{lim} requests in current 60s window.")
 
     return 0
 

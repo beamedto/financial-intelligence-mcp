@@ -7,9 +7,9 @@ Integrate Beamedto's versioned REST API (`/api/v1/*`) directly into Python, Type
 | Setting | Value |
 | --- | --- |
 | Base URL | `https://beamedto.com` |
-| OpenAPI 3.1.0 schema | [beamedto.com/api/v1/openapi.json](https://beamedto.com/api/v1/openapi.json) |
-| Authentication | None (free public beta) |
-| Rate limit | 30 requests per minute per client (shared with `/mcp`) |
+| OpenAPI 3.1.0 schema | [beamedto.com/api/v1/openapi.json](https://beamedto.com/api/v1/openapi.json) (unmetered) |
+| Authentication | Optional `Authorization: Bearer <BEAMEDTO_API_KEY>` header from a free account at [beamedto.com/account](https://beamedto.com/account) |
+| Rate limits & quotas | Free account: 1,000 shared REST & MCP calls / UTC month (60 req/min burst). Anonymous demo (no key): 20 calls / UTC day (30 req/min burst). See [beamedto.com/developers#plans](https://beamedto.com/developers#plans). |
 | Historical cut-offs | `as_of=YYYY-MM-DD` or ISO-8601 UTC (`time_axis=public_disclosure` or `ingestion`) |
 | Official reference | [beamedto.com/developers/financial-events-api](https://beamedto.com/developers/financial-events-api) |
 
@@ -17,18 +17,20 @@ Integrate Beamedto's versioned REST API (`/api/v1/*`) directly into Python, Type
 
 | Folder | Language | Highlights |
 | --- | --- | --- |
-| [curl/](./curl/requests.sh) | cURL / Bash | Equivalent one-line HTTP requests for search, company financials, events, stories, updates, and `as_of` cut-offs |
-| [python/](./python/) | Python 3.10+ (zero external deps) | Reusable client with 429 retry and pagination, endpoint walkthrough, and runnable company research briefing |
-| [javascript/](./javascript/) | TypeScript / Node.js 18+ (zero runtime deps) | Typed `fetch` client with 429 retry and async pagination, endpoint walkthrough, and runnable company research briefing |
+| [curl/](./curl/requests.sh) | cURL / Bash | Equivalent one-line HTTP requests (with optional `BEAMEDTO_API_KEY`) for search, company financials, events, stories, updates, and `as_of` cut-offs |
+| [python/](./python/) | Python 3.10+ (zero external deps) | Reusable client with Bearer auth, quota/rate-limit tracking, 429 burst retry, and pagination, plus endpoint walkthrough and company research briefing |
+| [javascript/](./javascript/) | TypeScript / Node.js 18+ (zero runtime deps) | Typed `fetch` client with Bearer auth, quota/rate-limit tracking, 429 burst retry, and async pagination, plus endpoint walkthrough and company research briefing |
 
 ## Key endpoints
+
+See [OpenAPI 3.1.0](https://beamedto.com/api/v1/openapi.json) for full request parameters and response schemas.
 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/v1/search?q=NVDA` | Search covered US and UK companies, economic series, and developments naming an organisation |
-| `GET /api/v1/companies/{id}` | Issuer-isolated company dossier: profile, What-changed summary, filings, related developments, facts, SEC XBRL series, and stories |
+| `GET /api/v1/companies/{id}` | Issuer-isolated company dossier: profile, What-changed summary, confirmed `nextResults` date, filings, related developments, facts, SEC XBRL series, and stories |
 | `GET /api/v1/companies/{id}/peers?metric=revenue_q` | Compare a company against sector peers on an SEC XBRL financial metric |
-| `GET /api/v1/events` | Unified paginated feed of filings and news (`entity_id`, `include_related`, `kind`, `section`, `order`, `topic`, `geography`, `level`, `material_only`, `dedupe`, `as_of`, `cursor`, `limit`) |
+| `GET /api/v1/events` | Unified paginated feed of filings and news (`entity_id`, `include_related`, `kind`, `section`, `order`, `topic`, `geography`, `level`, `verification`, `relationship`, `material_only`, `dedupe`, `as_of`, `cursor`, `limit`) |
 | `GET /api/v1/events/{id}` | Single event with full `intelligence`, `facts`, `sources`, `verification`, and `revisions` |
 | `GET /api/v1/stories` | List reviewed investigations and automated timelines (`entity_id`, `topic`, `status`, `as_of`) |
 | `GET /api/v1/stories/{slug}` | Connected timeline with dated steps, `position`, `affectedCompanies`, and linked events |
@@ -40,15 +42,19 @@ Integrate Beamedto's versioned REST API (`/api/v1/*`) directly into Python, Type
 
 ## Quick start
 
+Set `BEAMEDTO_API_KEY` from [beamedto.com/account](https://beamedto.com/account) to use your monthly account allowance, or leave it unset to run against the anonymous demo (20 calls/UTC day). Keep API keys in environment variables or a secret store, never in URLs or client bundles.
+
 ### cURL
 
 ```bash
+export BEAMEDTO_API_KEY="your_key_here"   # optional
 bash examples/api/curl/requests.sh
 ```
 
 ### Python
 
 ```bash
+export BEAMEDTO_API_KEY="your_key_here"   # optional
 python3 examples/api/python/examples.py
 python3 examples/api/python/company_briefing.py NVDA
 ```
@@ -56,6 +62,8 @@ python3 examples/api/python/company_briefing.py NVDA
 ### TypeScript / Node.js
 
 ```bash
+export BEAMEDTO_API_KEY="your_key_here"   # optional
+
 # Node 22.6+ runs TypeScript directly with zero installation:
 node examples/api/javascript/src/examples.ts
 node examples/api/javascript/src/briefing.ts NVDA
@@ -64,9 +72,10 @@ node examples/api/javascript/src/briefing.ts NVDA
 cd examples/api/javascript && npm install && npm run examples && npm run briefing -- NVDA
 ```
 
-## Rate limits, pagination, and error handling
+## Authentication, rate limits, pagination, and error handling
 
-- **Rate limit headers:** Inspect `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset` on every response.
-- **HTTP 429 (`RATE_LIMITED`):** Wait the seconds specified in `Retry-After` before retrying. Both clients implement bounded automatic retry on 429.
+- **Account quota headers:** Authenticated requests return `X-Quota-Limit`, `X-Quota-Remaining`, and `X-Quota-Reset` (UTC reset timestamp). Each successful REST data call counts once; errors and `/api/v1/openapi.json` do not count.
+- **Burst rate-limit headers:** Anonymous and burst-limited responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset`.
+- **HTTP 429 (`RATE_LIMITED` or `QUOTA_EXCEEDED`):** Check `error.code` and `Retry-After`. Both example clients automatically retry short burst limits (`RATE_LIMITED` with `Retry-After <= 30s`) and stop immediately on daily or monthly `QUOTA_EXCEEDED`.
 - **Cursor pagination:** Pass `limit` (1 to 50) to `/api/v1/events` or `/api/v1/updates`. When `data.nextCursor` is non-null, pass it as `cursor` on the next request while keeping all other query parameters identical.
-- **Error codes:** `400` (`INVALID_AS_OF`, `INVALID_KIND`, `INVALID_ORDER`, `INVALID_CURSOR`), `404` (`NOT_FOUND`), and `429` (`RATE_LIMITED`).
+- **Error codes:** `400` (`INVALID_FILTER`, `INVALID_AS_OF`, `INVALID_TIME_AXIS`, `INVALID_KIND`, `INVALID_ORDER`, `INVALID_CURSOR`), `401` (`INVALID_KEY`), `404` (`NOT_FOUND`), `429` (`RATE_LIMITED`, `QUOTA_EXCEEDED`), and `503` (`ACCOUNT_UNAVAILABLE`).

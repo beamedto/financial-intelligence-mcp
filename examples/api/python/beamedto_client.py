@@ -1,7 +1,8 @@
 """Reusable Python client for Beamedto's read-only REST API (/api/v1/*).
 
 Uses only the Python 3.10+ standard library. Includes environment configuration,
-structured error handling, HTTP 429 Retry-After backoff, and cursor pagination.
+optional Bearer API key support (BEAMEDTO_API_KEY), quota/rate-limit tracking,
+structured error handling, bounded HTTP 429 burst retry, and cursor pagination.
 """
 
 from __future__ import annotations
@@ -62,14 +63,18 @@ class BeamedtoRestClient:
     def __init__(
         self,
         base_url: str | None = None,
+        api_key: str | None = None,
         timeout: float | None = None,
         max_retries: int = 2,
     ) -> None:
         load_dotenv_if_present()
         self.base_url = (base_url or os.environ.get("BEAMEDTO_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        raw_key = api_key if api_key is not None else os.environ.get("BEAMEDTO_API_KEY", "")
+        self.api_key = raw_key.strip() or None
         self.timeout = float(timeout if timeout is not None else os.environ.get("BEAMEDTO_TIMEOUT_SECONDS", DEFAULT_TIMEOUT))
         self.max_retries = max_retries
         self.last_rate_limit: dict[str, str] = {}
+        self.last_quota: dict[str, str] = {}
 
     def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         """Perform a GET request and return the decoded JSON envelope ({data, meta})."""
@@ -79,21 +84,30 @@ class BeamedtoRestClient:
             "Accept": "application/json",
             "User-Agent": "beamedto-financial-intelligence-api-python/0.1.0",
         }
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
 
         for attempt in range(self.max_retries + 1):
             req = urllib.request.Request(url, headers=headers, method="GET")
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as response:
-                    self._capture_rate_limit(response.headers)
+                    self._capture_limits(response.headers)
                     return json.loads(response.read().decode("utf-8"))
             except urllib.error.HTTPError as exc:
-                self._capture_rate_limit(exc.headers)
+                self._capture_limits(exc.headers)
                 raw = exc.read().decode("utf-8", errors="replace")
                 error_code, error_message = self._parse_error_body(raw)
                 retry_after = self._parse_retry_after(exc.headers)
 
-                if exc.code == 429 and attempt < self.max_retries:
-                    time.sleep(min(float(retry_after or 5), 30.0))
+                # Retry short per-minute burst limits, but fail immediately on daily/monthly quotas.
+                should_retry = (
+                    exc.code == 429
+                    and attempt < self.max_retries
+                    and error_code != "QUOTA_EXCEEDED"
+                    and (retry_after is None or retry_after <= 30)
+                )
+                if should_retry:
+                    time.sleep(float(retry_after or 5))
                     continue
 
                 raise BeamedtoApiError(
@@ -123,14 +137,23 @@ class BeamedtoRestClient:
                 clean.append((key, str(value)))
         return urllib.parse.urlencode(clean)
 
-    def _capture_rate_limit(self, headers: Any) -> None:
+    def _capture_limits(self, headers: Any) -> None:
         if not headers:
             return
-        self.last_rate_limit = {
+        rate_limit = {
             key: headers.get(key)
             for key in ("X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset")
             if headers.get(key) is not None
         }
+        if rate_limit:
+            self.last_rate_limit = rate_limit
+        quota = {
+            key: headers.get(key)
+            for key in ("X-Quota-Limit", "X-Quota-Remaining", "X-Quota-Reset")
+            if headers.get(key) is not None
+        }
+        if quota:
+            self.last_quota = quota
 
     @staticmethod
     def _parse_retry_after(headers: Any) -> int | None:
@@ -182,6 +205,9 @@ class BeamedtoRestClient:
     def get_story(self, slug: str, *, as_of: str | None = None) -> dict[str, Any]:
         safe_slug = urllib.parse.quote(slug, safe="")
         return self.get(f"/api/v1/stories/{safe_slug}", {"as_of": as_of})
+
+    def get_markets(self, *, segment: str | None = None, country: str | None = None, as_of: str | None = None) -> dict[str, Any]:
+        return self.get("/api/v1/markets", {"segment": segment, "country": country, "as_of": as_of})
 
     def get_briefing(self, *, limit: int = 10, as_of: str | None = None) -> dict[str, Any]:
         return self.get("/api/v1/briefing", {"limit": limit, "as_of": as_of})
