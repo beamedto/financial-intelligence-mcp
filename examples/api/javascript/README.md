@@ -4,17 +4,18 @@ Standalone TypeScript examples for Beamedto's versioned REST API (`/api/v1/*`) u
 
 ## Quick start
 
-Set `BEAMEDTO_API_KEY` from [beamedto.com/account](https://beamedto.com/account) for 1,000 shared calls per UTC month, or omit it to use the anonymous demo (20 calls per UTC day).
+Uncomment and set `BEAMEDTO_API_KEY` from [beamedto.com/account](https://beamedto.com/account) to use your monthly account allowance, or omit it to use the anonymous demo. See [beamedto.com/developers#plans](https://beamedto.com/developers#plans) for current limits.
 
-### Node.js 22.6+ (native TypeScript execution, zero install)
+### Node.js 22.18+ (native TypeScript execution, zero install)
 
 ```bash
-export BEAMEDTO_API_KEY="your_key_here"   # optional
-node examples/api/javascript/src/examples.ts
-node examples/api/javascript/src/briefing.ts NVDA
+# Optional: uncomment to use your free account key
+# export BEAMEDTO_API_KEY="your_key_here"
+node examples/api/javascript/src/examples.ts       # 8 REST calls
+node examples/api/javascript/src/briefing.ts NVDA  # 2 REST calls
 ```
 
-### Node.js 18 to 21 (via `tsx`)
+### Node.js 18 to 22.17 (via `tsx`)
 
 ```bash
 cd examples/api/javascript

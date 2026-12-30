@@ -8,11 +8,11 @@ Use the metadata below when creating or configuring `https://github.com/beamedto
 - **Repository name:** `financial-intelligence-mcp`
 - **Visibility:** Public
 - **Website / Homepage URL:** `https://beamedto.com/developers`
-- **Description (156 characters):**
+- **Description:**
 
   > Source-backed financial intelligence MCP server and REST API: SEC filings, company financials, financial news, CPI-U releases, and connected event timelines.
 
-## GitHub topics (16 topics)
+## GitHub topics
 
 ```text
 mcp

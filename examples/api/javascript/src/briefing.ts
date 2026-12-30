@@ -121,10 +121,11 @@ async function main(): Promise<void> {
     `Sector: ${briefing.company.segment ?? "N/A"} | Country: ${briefing.company.country ?? "N/A"} | URL: ${briefing.company.url}`,
   );
   if (briefing.nextResults?.status === "scheduled" && briefing.nextResults.date) {
+    const label = briefing.nextResults.gives === "call" ? "Confirmed results call" : "Confirmed next results";
     const sourceUrl = briefing.nextResults.source?.url;
     const suffix = sourceUrl ? ` (${sourceUrl})` : "";
     console.log(
-      `Confirmed next results (${briefing.nextResults.period ?? "upcoming"}): ${briefing.nextResults.date}${suffix}`,
+      `${label} (${briefing.nextResults.period ?? "upcoming"}): ${briefing.nextResults.date}${suffix}`,
     );
   }
   if (briefing.asOf) console.log(`Historical cut-off (as_of): ${briefing.asOf}`);

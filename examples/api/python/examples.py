@@ -32,7 +32,8 @@ def main() -> int:
     print(f"\n2) Company financial data: {company['displayName']} (CIK {company.get('secCik')})")
     next_results = company_data.get("nextResults") or {}
     if next_results.get("status") == "scheduled" and next_results.get("date"):
-        print(f"   Confirmed next results ({next_results.get('period') or 'upcoming'}): {next_results['date']}")
+        label = "Confirmed results call" if next_results.get("gives") == "call" else "Confirmed next results"
+        print(f"   {label} ({next_results.get('period') or 'upcoming'}): {next_results['date']}")
     for series in company_data.get("series", [])[:4]:
         latest = series.get("latestObservation") or {}
         print(

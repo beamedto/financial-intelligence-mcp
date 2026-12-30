@@ -14,8 +14,9 @@ async function main(): Promise<void> {
   const dossier = await client.getCompany("NVDA");
   console.log(`\n2) Company financial data: ${dossier.data.company.displayName} (CIK ${dossier.data.company.secCik})`);
   if (dossier.data.nextResults?.status === "scheduled" && dossier.data.nextResults.date) {
+    const label = dossier.data.nextResults.gives === "call" ? "Confirmed results call" : "Confirmed next results";
     console.log(
-      `   Confirmed next results (${dossier.data.nextResults.period ?? "upcoming"}): ${dossier.data.nextResults.date}`,
+      `   ${label} (${dossier.data.nextResults.period ?? "upcoming"}): ${dossier.data.nextResults.date}`,
     );
   }
   for (const series of dossier.data.series.slice(0, 4)) {

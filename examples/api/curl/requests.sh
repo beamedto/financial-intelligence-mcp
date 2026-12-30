@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Equivalent cURL requests for Beamedto's read-only REST API (/api/v1/*).
-# Set BEAMEDTO_API_KEY from https://beamedto.com/account for your monthly account
-# allowance (1,000 shared calls/UTC month, 60 req/min burst), or omit it to use
-# the anonymous demo (20 calls/UTC day, 30 req/min burst).
+# Set BEAMEDTO_API_KEY from https://beamedto.com/account to use your account
+# allowance, or omit it for the anonymous demo (9 calls per run).
+# Current plans and limits: https://beamedto.com/developers#plans
 
 set -euo pipefail
 
@@ -19,7 +19,7 @@ fetch_preview() {
   local url="$2"
   echo "=== ${title} ==="
   local body
-  body="$(curl -fsS "${CURL_HEADERS[@]}" "${url}")"
+  body="$(curl --fail-with-body -sS "${CURL_HEADERS[@]}" "${url}")"
   printf '%s\n\n' "${body:0:400}"
 }
 

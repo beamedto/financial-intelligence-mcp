@@ -9,8 +9,8 @@ No local stdio wrapper or separate npm/PyPI package is created or required; the 
 - **Schema:** `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`
 - **Namespace / Name:** `com.beamedto/financial-intelligence`
 - **Remote endpoints (`streamable-http`):**
-  - `https://beamedto.com/mcp/account` — OAuth account endpoint (free account with 1,000 shared calls/month; advertises OAuth Protected Resource Metadata via `WWW-Authenticate`)
-  - `https://beamedto.com/mcp` — Public anonymous demo endpoint (no sign-in, 20 successful calls/UTC day)
+  - `https://beamedto.com/mcp/account` — OAuth account endpoint (advertises OAuth Protected Resource Metadata via `WWW-Authenticate`; see [beamedto.com/developers#plans](https://beamedto.com/developers#plans) for allowances)
+  - `https://beamedto.com/mcp` — Public anonymous demo endpoint (no sign-in required)
 - **Version:** `0.1.0` (matches `serverInfo.version` returned by `initialize`)
 - **Icon:** `https://beamedto.com/icon` (`image/png`, `64x64`)
 

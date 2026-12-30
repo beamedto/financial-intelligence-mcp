@@ -133,10 +133,11 @@ def render_text(briefing: dict[str, Any]) -> str:
     ]
     next_results = briefing.get("nextResults") or {}
     if next_results.get("status") == "scheduled" and next_results.get("date"):
+        label = "Confirmed results call" if next_results.get("gives") == "call" else "Confirmed next results"
         source_url = (next_results.get("source") or {}).get("url")
         suffix = f" ({source_url})" if source_url else ""
         lines.append(
-            f"Confirmed next results ({next_results.get('period') or 'upcoming'}): {next_results['date']}{suffix}"
+            f"{label} ({next_results.get('period') or 'upcoming'}): {next_results['date']}{suffix}"
         )
     if briefing.get("asOf"):
         lines.append(f"Historical cut-off (as_of): {briefing['asOf']}")

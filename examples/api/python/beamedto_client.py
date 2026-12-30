@@ -104,7 +104,7 @@ class BeamedtoRestClient:
                     exc.code == 429
                     and attempt < self.max_retries
                     and error_code != "QUOTA_EXCEEDED"
-                    and (retry_after is None or retry_after <= 30)
+                    and (retry_after is None or retry_after <= 60)
                 )
                 if should_retry:
                     time.sleep(float(retry_after or 5))

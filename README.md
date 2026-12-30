@@ -44,9 +44,9 @@ Choose either route below. Both read from the same hosted production query engin
 
 ### Route 1: Connect an AI assistant via Remote MCP
 
-For a free account (1,000 shared calls per UTC month), connect any Streamable HTTP MCP client to `https://beamedto.com/mcp/account` and complete the standard MCP OAuth prompt. No manual API key copy-paste is needed.
+With a free account ([beamedto.com/account](https://beamedto.com/account)), connect any Streamable HTTP MCP client to `https://beamedto.com/mcp/account` and complete the standard MCP OAuth prompt. No manual API key copy-paste is needed.
 
-To try the anonymous demo without signing in (20 successful calls per UTC day), use `https://beamedto.com/mcp` instead.
+To try the anonymous demo without signing in, use `https://beamedto.com/mcp` instead.
 
 **Claude Code:**
 
@@ -87,28 +87,27 @@ Use cURL, Python, or TypeScript/JavaScript without MCP. Create a free account at
 **cURL:**
 
 ```bash
-# Optional: set BEAMEDTO_API_KEY from https://beamedto.com/account for 1,000 calls/month
-# Omit the Authorization header to use the anonymous demo (20 calls/UTC day)
-
-# Company dossier, filings, related news, confirmed next results date, and SEC XBRL series
-curl -s -H "Authorization: Bearer $BEAMEDTO_API_KEY" "https://beamedto.com/api/v1/companies/NVDA"
-
-# Point-in-time historical cut-off (public disclosures on or before 16 Apr 2025)
+# Anonymous demo (no sign-in required)
 curl -s "https://beamedto.com/api/v1/stories/us-chip-export-restrictions?as_of=2025-04-16"
+
+# Authenticated request using a free API key from https://beamedto.com/account
+curl -s -H "Authorization: Bearer $BEAMEDTO_API_KEY" "https://beamedto.com/api/v1/companies/NVDA"
 ```
 
 **Python (zero external dependencies):**
 
 ```bash
-export BEAMEDTO_API_KEY="your_key_here"   # optional; omit for anonymous demo
+# Optional: uncomment to use your free account key from https://beamedto.com/account
+# export BEAMEDTO_API_KEY="your_key_here"
 python3 examples/api/python/examples.py
 python3 examples/api/python/company_briefing.py NVDA
 ```
 
-**TypeScript / Node.js (native on Node 22.6+, or via `npm install` on Node 18+):**
+**TypeScript / Node.js (native on Node 22.18+, or via `npm install` on Node 18 to 22.17):**
 
 ```bash
-export BEAMEDTO_API_KEY="your_key_here"   # optional; omit for anonymous demo
+# Optional: uncomment to use your free account key from https://beamedto.com/account
+# export BEAMEDTO_API_KEY="your_key_here"
 node examples/api/javascript/src/examples.ts
 node examples/api/javascript/src/briefing.ts NVDA
 ```
@@ -162,7 +161,7 @@ For the full schema and query parameters, see [OpenAPI 3.1.0](https://beamedto.c
 
 ## Example response
 
-An illustrative response excerpt from `GET https://beamedto.com/api/v1/events/evt_nvda_20250415_h20_8k` (same fields returned by MCP `get_event`):
+An illustrative response excerpt from `GET https://beamedto.com/api/v1/events/evt_nvda_20250415_h20_8k` (same event fields returned by MCP `get_event`, which returns `event` and `freshness` at the top level):
 
 ```json
 {
@@ -219,9 +218,9 @@ Beamedto is designed for research preparation and monitoring. Read these boundar
   - **Free account ([beamedto.com/account](https://beamedto.com/account)):** 1,000 successful calls per UTC calendar month shared across REST API keys (`Authorization: Bearer`) and MCP OAuth (`/mcp/account`), with a 60 requests/minute burst limit.
   - **Higher tiers (early access):** Developer and Business tiers offer higher monthly call allowances and, on Business, custom burst limits and a commercial redistribution licence. See [beamedto.com/developers#plans](https://beamedto.com/developers#plans) and [beamedto.com/terms#api-licence](https://beamedto.com/terms#api-licence) for current plans, pricing, and licence terms.
   - **What counts:** Each successful REST data response or MCP `tools/call` result counts once. `GET /api/v1/openapi.json`, MCP handshakes (`initialize`, `notifications/initialized`, `ping`), `tools/list`, and error responses do not count.
-  - **Headers:** Authenticated responses include `X-Quota-Limit`, `X-Quota-Remaining`, and `X-Quota-Reset`. Burst limits expose `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset`. Always honour `Retry-After` on HTTP 429.
+  - **Headers:** Metered authenticated responses and quota 429s include `X-Quota-Limit`, `X-Quota-Remaining`, and `X-Quota-Reset` (successful authenticated responses omit `X-RateLimit-*`). Anonymous responses and burst 429s expose `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset`. Always honour `Retry-After` on HTTP 429.
   - **Keep REST keys and MCP OAuth separate:** Use your REST API key only with `/api/v1/*`. Use OAuth at `/mcp/account` for authenticated MCP clients; public `/mcp` rejects `Authorization` headers.
-- **Live coverage:** Covers hundreds of major US and UK listed issuers, US CPI-U inflation series, active connected timelines, and ongoing official releases and source-linked news. Browse current company and story coverage at [beamedto.com/stocks](https://beamedto.com/stocks) and [beamedto.com/stories](https://beamedto.com/stories), or inspect live counts via `GET /api/v1/briefing` (`data.stats`).
+- **Live coverage:** Covers hundreds of major US and UK listed issuers, US CPI-U inflation series, active connected timelines, and ongoing official releases and source-linked news. Browse current company and story coverage at [beamedto.com/stocks](https://beamedto.com/stocks) and [beamedto.com/research](https://beamedto.com/research), or inspect live counts via `GET /api/v1/briefing` (`data.stats`).
 - **No live quotes or real-time market prices:** Beamedto is not a real-time price feed or brokerage platform. When a licensed price feed is unavailable, `/api/v1/market-prices` and `get_market_prices` report `licensedFeedEnabled: false` rather than substituting revenue or inventing share prices.
 - **Not financial advice or trade execution:** Nothing returned by Beamedto is an investment recommendation, trade signal, or financial advice.
 - **Data freshness and delays:** Every response carries `meta.freshness` (`lastSuccessfulCheck`, `lastSubstantiveChange`, `stale`, `delayNotice`). Each event keeps `eventTime`, `publicDisclosureTime`, and `ingestionTime` separate. Automated news briefings are drafted by a language model from listed sources and verified in code against source figures, dates, and quotations before publication (see [beamedto.com/methodology](https://beamedto.com/methodology)).

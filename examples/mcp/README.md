@@ -2,7 +2,7 @@
 
 Connect Claude Desktop, Claude Code, Cursor, VS Code, or your own application directly to Beamedto's hosted Streamable HTTP MCP server. No local server installation is required.
 
-Use **`https://beamedto.com/mcp/account`** (standard MCP OAuth) with a free account for 1,000 shared calls per UTC month, or **`https://beamedto.com/mcp`** for an anonymous demo (20 successful calls per UTC day).
+Use **`https://beamedto.com/mcp/account`** (standard MCP OAuth) with a free [Beamedto account](https://beamedto.com/account) for your monthly shared allowance, or **`https://beamedto.com/mcp`** for an anonymous demo. See [beamedto.com/developers#plans](https://beamedto.com/developers#plans) for current plans and limits.
 
 ## Connection details
 
@@ -14,7 +14,7 @@ Use **`https://beamedto.com/mcp/account`** (standard MCP OAuth) with a free acco
 | Metadata check | `GET https://beamedto.com/mcp` |
 | Protocol versions | `2025-03-26`, `2024-11-05` |
 | Authentication | Standard MCP OAuth (`profile` scope) on `/mcp/account`; none on public demo `/mcp`. Keep REST API keys for `/api/v1/*` only. |
-| Rate limits & quotas | Free account: 1,000 shared REST & MCP calls / UTC month (60 req/min burst). Anonymous demo: 20 calls / UTC day (30 req/min burst). See [beamedto.com/developers#plans](https://beamedto.com/developers#plans). |
+| Rate limits & quotas | Shared REST & MCP allowances by tier; see [beamedto.com/developers#plans](https://beamedto.com/developers#plans) |
 | Safety boundary | Read-only tools only; no trade execution, no writes, no arbitrary URL fetching |
 | Official docs | [beamedto.com/developers/financial-mcp](https://beamedto.com/developers/financial-mcp) |
 
@@ -39,10 +39,10 @@ See [configs/claude-desktop.md](./configs/claude-desktop.md) for full steps, inc
 Run one command in your terminal:
 
 ```bash
-# Recommended: free account via OAuth (1,000 calls/month)
+# Recommended: free account via OAuth
 claude mcp add --transport http beamedto https://beamedto.com/mcp/account
 
-# Or try the anonymous demo without signing in (20 calls/UTC day)
+# Or try the anonymous demo without signing in
 claude mcp add --transport http beamedto-demo https://beamedto.com/mcp
 ```
 
@@ -133,23 +133,27 @@ Inspect `GET https://beamedto.com/mcp` or [beamedto.com/developers/financial-mcp
 
 ## Authentication, quotas, and rate limits
 
-- **Account OAuth (`/mcp/account`):** Connect with a free [Beamedto account](https://beamedto.com/account) using standard MCP OAuth (`profile` scope). Shares **1,000 successful calls per UTC calendar month** across REST and MCP, with a **60 requests/minute** burst limit. Higher tiers are available; see [beamedto.com/developers#plans](https://beamedto.com/developers#plans).
-- **Anonymous demo (`/mcp`):** No sign-in required. Allows **20 successful calls per UTC day** per client (shared with anonymous REST), with a **30 requests/minute** burst limit.
+- **Account OAuth (`/mcp/account`):** Connect with a free [Beamedto account](https://beamedto.com/account) using standard MCP OAuth (`profile` scope, client ID metadata documents). Shares one monthly allowance with REST; see [beamedto.com/developers#plans](https://beamedto.com/developers#plans) for current limits and higher tiers.
+- **Anonymous demo (`/mcp`):** No sign-in required. Subject to daily and per-minute demo limits shared with anonymous REST; see [beamedto.com/developers#plans](https://beamedto.com/developers#plans).
 - **No REST keys on MCP:** Do not send a REST API key to `/mcp` or `/mcp/account`. Public `/mcp` returns HTTP `401` if an `Authorization` header is sent, and `/mcp/account` accepts OAuth tokens only.
 - **What counts:** Only successful `tools/call` responses count against your allowance. Handshakes (`initialize`, `notifications/initialized`, `ping`), `tools/list`, and error responses do not count.
 - **Batch behaviour:** JSON-RPC batch arrays must contain between 1 and 10 messages. A batch that exceeds your remaining allowance returns HTTP `429` without delivering or charging any results.
-- **Response headers:** Authenticated responses include `X-Quota-Limit`, `X-Quota-Remaining`, and `X-Quota-Reset`. Burst limits expose `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset`. On HTTP `429` (JSON-RPC error code `-32029`), check `Retry-After`.
+- **Response headers and errors:**
+  - Metered authenticated responses and quota `429`s include `X-Quota-Limit`, `X-Quota-Remaining`, and `X-Quota-Reset` (successful authenticated responses omit `X-RateLimit-*`).
+  - Anonymous responses and burst `429`s expose `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `X-RateLimit-Reset`.
+  - On HTTP `429`, check `Retry-After`. Public `/mcp` burst `429`s and quota `429`s return JSON-RPC error `-32029`; account burst `429`s on `/mcp/account` return `{"error":"rate_limited"}`.
+  - On `/mcp/account`, missing or invalid OAuth tokens return `401 invalid_token`, missing scope returns `403 insufficient_scope`, unverified email accounts return `403 verification_required`, and temporary account/metering outages return `503`.
 
 ## Troubleshooting
 
 1. **Client expects SSE instead of Streamable HTTP.**
    Beamedto uses stateless Streamable HTTP (`POST` returning `application/json`). Confirm your client is configured for `http` or `streamable-http`, not legacy `sse`.
-2. **HTTP 401 on `/mcp` or `/mcp/account`.**
-   On `/mcp`, remove any `Authorization` header. On `/mcp/account`, complete the OAuth sign-in flow and ensure your primary email is verified at [beamedto.com/account](https://beamedto.com/account). Never pass a REST API key to an MCP endpoint.
+2. **HTTP 401 or 403 on `/mcp` or `/mcp/account`.**
+   On `/mcp`, remove any `Authorization` header. On `/mcp/account`, complete the OAuth sign-in flow (`401 invalid_token`), approve the `profile` scope (`403 insufficient_scope`), and verify your primary email at [beamedto.com/account](https://beamedto.com/account) (`403 verification_required`). Never pass a REST API key to an MCP endpoint.
 3. **Verify the endpoint is reachable.**
    Run `curl -s https://beamedto.com/mcp` to confirm you receive the JSON server metadata and live tool list.
 4. **HTTP 429 rate limit or quota exceeded.**
-   If you hit the anonymous daily limit (20 calls/UTC day), connect to `https://beamedto.com/mcp/account` with a free account for 1,000 calls/month. For burst limits, wait the seconds reported in `Retry-After` before retrying.
+   If you hit the anonymous daily limit, connect to `https://beamedto.com/mcp/account` with a free account. For burst limits, wait the seconds reported in `Retry-After` before retrying.
 5. **Empty results on `as_of` queries.**
    Pass `as_of` as `YYYY-MM-DD` or an ISO-8601 UTC timestamp (`2025-04-16T23:59:59Z`). Day-precision filings are excluded from intraday timestamps until the UTC day closes.
 6. **Tool returns `NOT_FOUND` for a ticker.**

@@ -1,6 +1,6 @@
 # Minimal Python MCP Client
 
-This standalone Python script connects directly to Beamedto's hosted Streamable HTTP MCP demo endpoint (`https://beamedto.com/mcp`) using only the Python 3.10+ standard library.
+This standalone Python script connects directly to Beamedto's hosted Streamable HTTP MCP server using only the Python 3.10+ standard library. By default it uses the anonymous demo endpoint (`https://beamedto.com/mcp`).
 
 ## Quick start
 
@@ -8,9 +8,9 @@ This standalone Python script connects directly to Beamedto's hosted Streamable 
 python3 examples/mcp/python/client.py
 ```
 
-No `pip install` is required. The anonymous demo allows 20 successful tool calls per UTC day (30 requests/minute burst).
+No `pip install` is required. Each run makes 4 metered `tools/call` requests (plus unmetered `initialize` and `tools/list`). See [beamedto.com/developers#plans](https://beamedto.com/developers#plans) for current demo and account limits.
 
-> **Need higher monthly limits in scripts?** Interactive MCP clients (Claude, Cursor, VS Code) authenticate to `https://beamedto.com/mcp/account` using standard MCP OAuth. For headless Python or Node.js scripts, use the [REST API examples](../../api/) with a free `BEAMEDTO_API_KEY` from [beamedto.com/account](https://beamedto.com/account) (1,000 shared calls per UTC month). Never send a REST API key to `/mcp` or `/mcp/account`.
+> **Need higher monthly limits in scripts?** Interactive MCP clients (Claude, Cursor, VS Code) authenticate to `https://beamedto.com/mcp/account` using standard MCP OAuth. For headless Python or Node.js scripts, use the [REST API examples](../../api/) with a free `BEAMEDTO_API_KEY` from [beamedto.com/account](https://beamedto.com/account). Never send a REST API key to `/mcp` or `/mcp/account`.
 
 ## Optional arguments and environment variables
 
@@ -24,8 +24,8 @@ python3 examples/mcp/python/client.py --company AMD --as-of 2025-04-16
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `BEAMEDTO_MCP_URL` | `https://beamedto.com/mcp` | Remote Streamable HTTP MCP endpoint |
-| `BEAMEDTO_OAUTH_TOKEN` | *(unset)* | Optional OAuth access token when pointing `BEAMEDTO_MCP_URL` at `https://beamedto.com/mcp/account` (do not set a REST API key) |
+| `BEAMEDTO_MCP_URL` | `https://beamedto.com/mcp` (or `https://beamedto.com/mcp/account` when `BEAMEDTO_OAUTH_TOKEN` is set) | Remote Streamable HTTP MCP endpoint |
+| `BEAMEDTO_OAUTH_TOKEN` | *(unset)* | Optional OAuth access token for `/mcp/account` (do not set a REST API key) |
 | `BEAMEDTO_TIMEOUT_SECONDS` | `20` | HTTP timeout per request |
 
 ## What the script demonstrates
@@ -36,4 +36,4 @@ python3 examples/mcp/python/client.py --company AMD --as-of 2025-04-16
 4. `get_company` to inspect issuer-isolated filings, confirmed `nextResults` date, related developments, and SEC XBRL series
 5. `list_events` with `kind="news"` and `order="desc"` for newest developments
 6. `get_story` with an explicit `as_of` historical UTC cut-off
-7. Rate-limit and quota header inspection (`X-RateLimit-*`, `X-Quota-*`) and bounded `Retry-After` handling on short burst HTTP 429 responses
+7. Rate-limit and quota header inspection (`X-RateLimit-*`, `X-Quota-*`) and bounded `Retry-After` handling on burst HTTP 429 responses

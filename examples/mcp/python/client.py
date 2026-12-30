@@ -2,12 +2,13 @@
 """Minimal Python client for Beamedto's hosted Streamable HTTP MCP server.
 
 Uses only the Python 3.10+ standard library so you can run it immediately against
-the anonymous demo endpoint (20 successful tool calls per UTC day):
+the anonymous demo endpoint:
     python3 examples/mcp/python/client.py
 
 For interactive AI clients (Claude, Cursor, VS Code), connect to
-https://beamedto.com/mcp/account via standard MCP OAuth (1,000 calls/month free).
+https://beamedto.com/mcp/account via standard MCP OAuth.
 For headless scripts, prefer the REST API examples with BEAMEDTO_API_KEY.
+Current plans and limits: https://beamedto.com/developers#plans
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from typing import Any
 
 PROTOCOL_VERSION = "2025-03-26"
 DEFAULT_MCP_URL = "https://beamedto.com/mcp"
+ACCOUNT_MCP_URL = "https://beamedto.com/mcp/account"
 DEFAULT_TIMEOUT = 20.0
 
 
@@ -88,7 +90,7 @@ class BeamedtoMcpClient:
                 self._capture_limits(exc.headers)
                 retry_after = self._parse_retry_after(exc.headers)
                 # Only retry short per-minute burst limits, not daily/monthly quotas.
-                if exc.code == 429 and attempt < self.max_retries and retry_after is not None and retry_after <= 30:
+                if exc.code == 429 and attempt < self.max_retries and retry_after is not None and retry_after <= 60:
                     time.sleep(float(retry_after))
                     continue
                 detail = exc.read().decode("utf-8", errors="replace")
@@ -197,8 +199,9 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    mcp_url = os.environ.get("BEAMEDTO_MCP_URL", DEFAULT_MCP_URL)
-    oauth_token = os.environ.get("BEAMEDTO_OAUTH_TOKEN") or None
+    oauth_token = (os.environ.get("BEAMEDTO_OAUTH_TOKEN") or "").strip() or None
+    default_url = ACCOUNT_MCP_URL if oauth_token else DEFAULT_MCP_URL
+    mcp_url = os.environ.get("BEAMEDTO_MCP_URL") or default_url
     timeout = float(os.environ.get("BEAMEDTO_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT)))
     client = BeamedtoMcpClient(url=mcp_url, oauth_token=oauth_token, timeout=timeout)
 
@@ -226,7 +229,8 @@ def main() -> int:
     print(f"   Own disclosures: {len(dossier.get('events', []))} | Related news: {len(dossier.get('relatedDevelopments', []))}")
     next_results = dossier.get("nextResults") or {}
     if next_results.get("status") == "scheduled" and next_results.get("date"):
-        print(f"   Confirmed next results ({next_results.get('period') or 'upcoming'}): {next_results['date']}")
+        label = "Confirmed results call" if next_results.get("gives") == "call" else "Confirmed next results"
+        print(f"   {label} ({next_results.get('period') or 'upcoming'}): {next_results['date']}")
     if revenue and revenue.get("latestObservation"):
         obs = revenue["latestObservation"]
         print(

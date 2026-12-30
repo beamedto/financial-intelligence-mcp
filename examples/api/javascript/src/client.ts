@@ -238,7 +238,7 @@ export class BeamedtoRestClient {
         response.status === 429 &&
         attempt < this.maxRetries &&
         errorCode !== "QUOTA_EXCEEDED" &&
-        (retryAfter === null || retryAfter <= 30);
+        (retryAfter === null || retryAfter <= 60);
       if (shouldRetry) {
         await sleep((retryAfter ?? 5) * 1000);
         continue;

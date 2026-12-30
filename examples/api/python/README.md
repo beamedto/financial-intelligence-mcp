@@ -5,14 +5,14 @@ Standalone Python 3.10+ examples for Beamedto's versioned REST API (`/api/v1/*`)
 ## Quick start
 
 ```bash
-# Optional: set a free account key from https://beamedto.com/account (1,000 calls/month)
-# Omit BEAMEDTO_API_KEY to run against the anonymous demo (20 calls/UTC day)
-export BEAMEDTO_API_KEY="your_key_here"
+# Optional: uncomment and set a free account key from https://beamedto.com/account
+# Leave unset to use the anonymous demo (see https://beamedto.com/developers#plans)
+# export BEAMEDTO_API_KEY="your_key_here"
 
-# Run endpoint walkthrough (search, financials, events, event details, stories, pagination)
+# Run endpoint walkthrough (8 REST calls: search, financials, events, details, stories, pagination)
 python3 examples/api/python/examples.py
 
-# Run the company research briefing (recent developments + financial context + source links)
+# Run the company research briefing (2 REST calls: financial context + developments + source links)
 python3 examples/api/python/company_briefing.py NVDA
 ```
 
