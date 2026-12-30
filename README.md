@@ -14,6 +14,7 @@ Every record answers one question: **what changed, when did it become public, an
 - **Account & Free API Key:** [beamedto.com/account](https://beamedto.com/account)
 - **Developer Hub & Live Playground:** [beamedto.com/developers](https://beamedto.com/developers)
 - **Remote MCP Endpoints:** `https://beamedto.com/mcp/account` (OAuth, recommended) and `https://beamedto.com/mcp` (anonymous demo) ([MCP Guide](https://beamedto.com/developers/financial-mcp))
+- **Official MCP Registry:** [`com.beamedto/financial-intelligence`](https://registry.modelcontextprotocol.io/?q=com.beamedto%2Ffinancial-intelligence) ([registry record](https://registry.modelcontextprotocol.io/v0.1/servers/com.beamedto%2Ffinancial-intelligence/versions/latest))
 - **REST API Base URL:** `https://beamedto.com/api/v1` ([REST Reference](https://beamedto.com/developers/financial-events-api) | [OpenAPI 3.1.0](https://beamedto.com/api/v1/openapi.json))
 - **Access:** Read-only. Anonymous demo available without sign-in, or create a free account at [beamedto.com/account](https://beamedto.com/account) for higher shared REST & MCP limits. See [beamedto.com/developers#plans](https://beamedto.com/developers#plans) for current plans and limits.
 
@@ -243,7 +244,7 @@ Beamedto is designed for research preparation and monitoring. Read these boundar
 │   └── beamedto-banner.png
 ├── docs/
 │   ├── github-metadata.md        # Repository description, topics, and publication checklist
-│   └── mcp-registry.md           # Guide to registering Beamedto's hosted MCP endpoints
+│   └── mcp-registry.md           # Registry listing, verification, and how to publish a new version
 └── examples/
     ├── mcp/                      # Standalone MCP setup, client configs, prompts, Python client
     └── api/                      # Standalone REST API examples (cURL, Python, TypeScript/JS)
