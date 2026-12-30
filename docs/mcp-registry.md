@@ -13,8 +13,8 @@ No local stdio wrapper or separate npm/PyPI package is created or required; the 
 - **Namespace / Name:** `com.beamedto/financial-intelligence`
 - **Remote endpoints (`streamable-http`):**
   - `https://beamedto.com/mcp/account` — OAuth account endpoint (advertises OAuth Protected Resource Metadata via `WWW-Authenticate`; see [beamedto.com/developers#plans](https://beamedto.com/developers#plans) for allowances)
-  - `https://beamedto.com/mcp` — Public anonymous demo endpoint (no sign-in required)
-- **Version:** `0.1.0` (matches `serverInfo.version` returned by `initialize`)
+  - `https://beamedto.com/mcp?src=registry` — Public anonymous demo endpoint (no sign-in required). The `src=registry` tag lets us count calls that come through the listing. It changes nothing in the answers, and `https://beamedto.com/mcp` works the same. The account endpoint has no tag, because some OAuth clients compare that address exactly.
+- **Version:** `0.1.1` (matches `serverInfo.version` returned by `initialize`)
 - **Icon:** `https://beamedto.com/icon` (`image/png`, `64x64`)
 
 ## How ownership is verified

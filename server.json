@@ -3,7 +3,7 @@
   "name": "com.beamedto/financial-intelligence",
   "title": "Beamedto Financial Intelligence",
   "description": "Source-backed financial research MCP: SEC filings, company financials, news, CPI-U, and timelines.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://beamedto.com/developers/financial-mcp",
   "icons": [
     {
@@ -23,7 +23,7 @@
     },
     {
       "type": "streamable-http",
-      "url": "https://beamedto.com/mcp"
+      "url": "https://beamedto.com/mcp?src=registry"
     }
   ]
 }
